@@ -1,0 +1,82 @@
+{
+  "brand_name": "Your Brand",
+  "identity": {
+    "tagline": "",
+    "mission": "",
+    "vision": "",
+    "values": [],
+    "unique_selling_proposition": "",
+    "positioning_statement": "",
+    "elevator_pitch": ""
+  },
+  "business_model": {
+    "type": "B2B Services / Consulting",
+    "revenue_model": "retainer",
+    "price_range": "Not stated in marketing content",
+    "sales_cycle_length": "",
+    "average_deal_size": "",
+    "customer_lifetime_value": ""
+  },
+  "industry": {
+    "primary": "",
+    "secondary": [],
+    "regulated": false,
+    "regulation_codes": [],
+    "compliance_notes": ""
+  },
+  "target_markets": [
+    {
+      "country": "",
+      "role": "",
+      "language": ""
+    }
+  ],
+  "brand_voice": {
+    "formality": 5,
+    "energy": 5,
+    "humor": 3,
+    "authority": 5,
+    "personality_traits": [],
+    "tone_keywords": [],
+    "avoid_words": [],
+    "prefer_words": [],
+    "this_not_that": [],
+    "sample_content": []
+  },
+  "channels": {
+    "active": [],
+    "primary": "",
+    "handles": {}
+  },
+  "competitors": [],
+  "goals": {
+    "primary_objective": "",
+    "kpis": [],
+    "budget_range": "",
+    "team_size": ""
+  },
+  "language": {
+    "primary_language": "ar",
+    "secondary_languages": [
+      "en"
+    ],
+    "content_languages": [
+      "ar",
+      "en"
+    ],
+    "do_not_translate": [],
+    "translation_preferences": {
+      "rule": "Arabic first, then English."
+    },
+    "locale_formatting": {
+      "date_format": "DD/MM/YYYY",
+      "number_format": "",
+      "measurement": "metric"
+    }
+  },
+  "ai_disclosure": {
+    "mode": "claude-surfaces",
+    "text": null,
+    "author": null
+  }
+}

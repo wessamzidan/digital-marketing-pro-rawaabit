@@ -46,6 +46,7 @@ class TestProbe(unittest.TestCase):
         self.assertEqual(sorted(ce.PROBES), live)
         for name in live:
             env = {ce.EXECUTE_PROFILES[name]["env_var"]: "key-us6"}
+            env.update(ce.rawaabit_stack.PROBE_TEST_ENV.get(name, {}))  # Rawaabit fork: base URLs
             seen, opener = self.capture()
             out = ce.probe(name, env=env, urlopen=opener)
             self.assertEqual(out["status"], "ok", name)
