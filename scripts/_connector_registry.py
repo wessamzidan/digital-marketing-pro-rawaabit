@@ -621,6 +621,12 @@ CONNECTOR_REGISTRY = {
     },
 }
 
+# Rawaabit fork: the self-hosted stack layer (rawaabit/rawaabit_stack.py, setup in RAWAABIT.md).
+sys.path.insert(0, str(PLUGIN_ROOT / "rawaabit"))
+import rawaabit_stack  # noqa: E402
+
+CONNECTOR_REGISTRY[rawaabit_stack.CATEGORY] = rawaabit_stack.REGISTRY_CATEGORY
+
 
 def _load_mcp_json():
     """Load the active .mcp.json and return configured server names → entries."""
@@ -644,6 +650,9 @@ def is_connector_configured(name, info=None, active_servers=None):
                     list is set on the current process. (.mcp.json membership
                     is necessary too, but the env vars are the real gate.)
 
+    selfhosted:     (Rawaabit stack) configured when every env var in its
+                    env_vars list is set; no .mcp.json entry is involved.
+
     Returns (configured: bool, evidence: dict-or-None).
     """
     if info is None:
@@ -666,6 +675,14 @@ def is_connector_configured(name, info=None, active_servers=None):
         return (in_mcp_json and all_set), {
             "in_mcp_json": in_mcp_json,
             "transport": "npx",
+            "env_vars_set": env_status,
+        }
+
+    if transport == "selfhosted":  # Rawaabit stack: REST through connector_executor, no .mcp.json
+        env_vars = info.get("env_vars", []) or []
+        env_status = {v: bool(os.environ.get(v)) for v in env_vars}
+        return (bool(env_vars) and all(env_status.values())), {
+            "transport": "selfhosted",
             "env_vars_set": env_status,
         }
 

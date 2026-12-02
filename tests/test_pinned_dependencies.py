@@ -70,6 +70,7 @@ def requirement_pins(text: str) -> dict:
 def third_party_imports() -> dict:
     """Top-level non-stdlib, non-local imports in scripts/*.py -> files."""
     local = {p.stem for p in SCRIPTS_DIR.glob("*.py")}
+    local |= {p.stem for p in (SCRIPTS_DIR.parent / "rawaabit").glob("*.py")}  # Rawaabit fork layer
     found: dict = {}
     for path in sorted(SCRIPTS_DIR.glob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))

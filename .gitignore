@@ -89,3 +89,6 @@ evals/results/
 
 # output-quality eval runs (each run keeps its own copies and scores)
 evals/output/results/
+
+# Rawaabit fork: the filled brand pack holds internal policy; it never goes to this public repo.
+rawaabit/brand-private/

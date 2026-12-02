@@ -68,6 +68,8 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _common  # noqa: E402
 from connector_resolver import ACTION_SPECS, KLAVIYO_REVISION, resolve_action  # type: ignore  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "rawaabit"))
+import rawaabit_stack  # noqa: E402  # Rawaabit fork: self-hosted stack layer (RAWAABIT.md)
 
 APPROVAL_BLOCKED_EXIT = 2
 NOT_EXECUTED_EXIT = 3
@@ -215,6 +217,8 @@ EXECUTE_PROFILES = {
     "google-ads-mcp":     {"oauth_only": True, "reason": "Google Ads MCP is a read-only MCP server (GAQL search); use MCP path — it cannot execute writes at all."},
     "amazon-ads-mcp":     {"oauth_only": True, "reason": "Amazon Ads MCP Server needs partner API credentials via its MCP auth; use MCP path behind the typed approval gate."},
 }
+# Rawaabit fork: Frappe CRM, n8n, Postiz, Chatwoot, SearXNG (live) and GBrain (MCP path).
+EXECUTE_PROFILES.update(rawaabit_stack.EXECUTE_PROFILES)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -296,6 +300,8 @@ def _build_auth_header(profile: dict, credential: str, headers: dict) -> dict:
     """Build/inject the auth header per the connector's profile."""
     headers = dict(headers or {})
     auth_type = profile["auth"]
+    if auth_type == "none":  # Rawaabit stack: SearXNG takes no key
+        return headers
     header_name = profile["auth_header"]
     format_template = profile["auth_format"]
 
@@ -356,6 +362,8 @@ HOST_PIECES = {
                                 "SALESFORCE_INSTANCE_URL must be the org's https://...salesforce.com "
                                 "address, with nothing after the host"),
 }
+# Rawaabit fork: each self-hosted base URL (https, no user, query or '..') and the Chatwoot account id.
+HOST_PIECES.update(rawaabit_stack.HOST_PIECES)
 
 
 def _check_vendor_host(connector: str | None, url: str) -> None:
@@ -474,7 +482,8 @@ def build_request(http_request: dict, env: dict | None = None,
 
     try:
         _check_vendor_host(connector, url)
-    except HostRefused as exc:
+        rawaabit_stack.check_url(connector, url, scoped)  # a stack key goes only to its own base URL
+    except (HostRefused, rawaabit_stack.StackHostRefused) as exc:
         return {"status": "error", "sent": False, "error": str(exc), "method": method, "elapsed_ms": 0}
 
     return {"status": "built", "method": method, "url": url, "headers": headers,
@@ -922,6 +931,7 @@ PROBES = {
     "mailchimp": "https://{dc}.api.mailchimp.com/3.0/ping",
     "ahrefs": "https://api.ahrefs.com/v3/subscription-info/limits-and-usage",
 }
+PROBES.update(rawaabit_stack.PROBES)  # Rawaabit fork: base URL from each connector's own variable
 
 
 def probe(connector: str, env: dict | None = None, timeout: int = 15, urlopen=None) -> dict:
@@ -942,9 +952,15 @@ def probe(connector: str, env: dict | None = None, timeout: int = 15, urlopen=No
     if not credential:
         return {"connector": connector, "status": "not_configured", "message": f"{profile['env_var']} is not set"}
     try:
-        url = _mailchimp_dc_url(PROBES[connector], credential)
+        if connector in rawaabit_stack.PROBES:
+            url = rawaabit_stack.resolve_url(PROBES[connector], env)
+            rawaabit_stack.check_url(connector, url, env)
+        else:
+            url = _mailchimp_dc_url(PROBES[connector], credential)
         _check_vendor_host(connector, url)
-    except HostRefused as exc:
+    except KeyError as exc:
+        return {"connector": connector, "status": "not_configured", "message": f"{exc.args[0]} is not set"}
+    except (HostRefused, rawaabit_stack.StackHostRefused) as exc:
         return {"connector": connector, "status": "failed", "sent": False, "message": str(exc)}
     headers = _build_auth_header(profile, credential, {"Accept": "application/json"})
     if connector == "klaviyo":

@@ -30,6 +30,7 @@ from _connector_registry import (  # type: ignore  # noqa: E402
     NO_VERIFIED_CONNECTOR_NOTE,
     _load_mcp_json,
     is_connector_configured as _is_configured_impl,
+    rawaabit_stack,
     redact_secrets as _redact_secrets,
     verified_npx_args,
 )
@@ -84,7 +85,10 @@ def status_dashboard():
                 total_connected += 1
             else:
                 entry["status"] = "available"
-                if conn["transport"] == "npx" and verified_npx_args(conn.get("package")):
+                if conn["transport"] == "selfhosted":
+                    entry["env_vars_needed"] = conn["env_vars"]
+                    entry["note"] = rawaabit_stack.SELFHOSTED_NOTE
+                elif conn["transport"] == "npx" and verified_npx_args(conn.get("package")):
                     entry["env_vars_needed"] = conn["env_vars"]
                     entry["note"] = "Claude Code only (requires npx)"
                 elif conn["transport"] == "npx":
@@ -133,7 +137,9 @@ def list_available():
                 }
                 if conn.get("access"):
                     entry["access"] = conn["access"]
-                if conn["transport"] == "npx" and verified_npx_args(conn.get("package")):
+                if conn["transport"] == "selfhosted":
+                    entry["env_vars_needed"] = conn["env_vars"]
+                elif conn["transport"] == "npx" and verified_npx_args(conn.get("package")):
                     entry["env_vars_needed"] = conn["env_vars"]
                 elif conn["transport"] == "npx":
                     entry["setup"] = NO_VERIFIED_CONNECTOR_NOTE
@@ -164,6 +170,12 @@ def check_connector(name):
                 result["url"] = conn.get("url", "")
                 result["setup"] = conn.get(
                     "setup_note", "HTTP connector — auto-connects via OAuth when you first use it")
+                if conn.get("access"):
+                    result["access"] = conn["access"]
+            elif conn["transport"] == "selfhosted":
+                result["env_vars"] = conn.get("env_vars", [])
+                result["env_var_status"] = rawaabit_stack.env_status(conn, os.environ)
+                result["setup"] = rawaabit_stack.SELFHOSTED_NOTE
                 if conn.get("access"):
                     result["access"] = conn["access"]
             elif verified_npx_args(conn.get("package")) is None:
@@ -246,6 +258,8 @@ def setup_guide(name):
                         f"{name} is configured. Use any of these skills to activate it: "
                         + ", ".join(f"/dm:{s}" for s in conn["skills_unlocked"])
                     )
+            elif conn["transport"] == "selfhosted":
+                guide.update(rawaabit_stack.selfhosted_guide(name, conn, configured, os.environ))
             elif verified_npx_args(conn.get("package")) is None:
                 guide["transport"] = "unavailable"
                 guide["package"] = None

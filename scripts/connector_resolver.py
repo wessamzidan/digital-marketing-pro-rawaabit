@@ -46,6 +46,7 @@ from _connector_registry import (
     find_connector,
     is_connector_configured,
     is_read_only,
+    rawaabit_stack,
     verified_npx_args,
 )
 
@@ -1094,6 +1095,9 @@ ACTION_SPECS: dict[str, dict[str, Any]] = {
         "manifest_builder": _manifest_audit_current_seo,
     },
 }
+# Rawaabit fork: crm-lead-funnel, crm-deal-funnel, support-inbox, web-search, social-channels,
+# n8n-trigger; and Postiz (drafts only) first for schedule-posts. See RAWAABIT.md.
+rawaabit_stack.extend_actions(ACTION_SPECS)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1224,6 +1228,8 @@ def _build_setup_hint(candidates: list[str]) -> dict:
                 hint["url_placeholder"] = ("Replace the <...> part of the URL with your own "
                                            "endpoint before adding it.")
             hints.append(hint)
+        elif info["transport"] == "selfhosted":
+            hints.append(rawaabit_stack.selfhosted_hint(c_name, info))
         elif verified_npx_args(info.get("package")) is None:
             # No npx line and no env block: a name the vendor doesn't publish
             # could be registered by anyone, who would receive these keys.
